@@ -7,12 +7,14 @@ import { loadInvoice } from "@/lib/docs";
 import { pkr, waLink } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { baseUrl } from "@/lib/url";
+import { DeleteInvoice } from "./DeleteInvoice";
 
 export default async function InvoicePage({ params }: PageProps<"/invoices/[id]">) {
   const user = await requireUser();
   const data = await loadInvoice({ id: Number((await params).id) });
   if (!data || (user.branch && user.branch !== data.invoice.branch)) notFound();
   const { invoice, patient } = data;
+  const isAdmin = user.role === "admin";
   const pending = invoice.net - invoice.paid_cash - invoice.paid_card;
   const link = `${await baseUrl()}/i/${invoice.share_token}`;
   const wa = waLink(
@@ -41,6 +43,14 @@ export default async function InvoicePage({ params }: PageProps<"/invoices/[id]"
           <Link href={`/patients/${encodeURIComponent(patient.mr)}`} className="btn-ghost">
             Patient profile
           </Link>
+          {isAdmin && (
+            <>
+              <Link href={`/invoices/${invoice.id}/edit`} className="btn-ghost">
+                Edit
+              </Link>
+              <DeleteInvoice id={invoice.id} invoiceNo={invoice.invoice_no} />
+            </>
+          )}
         </div>
       </div>
 

@@ -2,13 +2,26 @@
 
 import { submitWith } from "@/components/submit";
 import { useActionState, useState } from "react";
-import { createInvoice } from "@/lib/actions/invoices";
+import { createInvoice, updateInvoice } from "@/lib/actions/invoices";
 import { PatientPicker } from "@/components/PatientPicker";
 import { BranchField } from "@/components/BranchField";
 import { PAYMENT_METHODS, rs } from "@/lib/format";
 
 type Rate = { name: string; price: number };
 type Row = { procedure: string; tooth: string; qty: number; rate: number };
+/** An existing invoice to edit; without it the form creates a new one. */
+type Existing = {
+  id: number;
+  date: string;
+  branch: string;
+  items: Row[];
+  discount: number;
+  paid_cash: number;
+  paid_card: number;
+  payment_method: string | null;
+  remarks: string;
+  patient: { mr: string; name: string; phone: string };
+};
 
 export function InvoiceForm({
   rates,
@@ -16,18 +29,22 @@ export function InvoiceForm({
   branches,
   defaultBranch,
   patient,
+  invoice,
 }: {
   rates: Rate[];
   today: string;
   branches: string[];
   defaultBranch: string;
   patient?: Parameters<typeof PatientPicker>[0]["initial"];
+  invoice?: Existing;
 }) {
-  const [error, action, pending] = useActionState(createInvoice, null);
-  const [rows, setRows] = useState<Row[]>([{ procedure: "Consultation", tooth: "", qty: 1, rate: priceOf("Consultation") }]);
-  const [discount, setDiscount] = useState(0);
-  const [cash, setCash] = useState(0);
-  const [card, setCard] = useState(0);
+  const [error, action, pending] = useActionState(invoice ? updateInvoice : createInvoice, null);
+  const [rows, setRows] = useState<Row[]>(
+    invoice?.items.length ? invoice.items : [{ procedure: "Consultation", tooth: "", qty: 1, rate: priceOf("Consultation") }],
+  );
+  const [discount, setDiscount] = useState(invoice?.discount ?? 0);
+  const [cash, setCash] = useState(invoice?.paid_cash ?? 0);
+  const [card, setCard] = useState(invoice?.paid_card ?? 0);
 
   function priceOf(name: string) {
     return rates.find((r) => r.name.toLowerCase() === name.toLowerCase())?.price ?? 0;
@@ -40,13 +57,24 @@ export function InvoiceForm({
 
   return (
     <form onSubmit={submitWith(action)} className="space-y-5">
-      <PatientPicker initial={patient} />
+      {invoice ? (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <input type="hidden" name="id" value={invoice.id} />
+          <div className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Patient</div>
+          <div className="text-lg font-bold text-navy">{invoice.patient.name}</div>
+          <div className="text-sm text-slate-600">
+            {invoice.patient.mr} • {invoice.patient.phone || "No phone"}
+          </div>
+        </div>
+      ) : (
+        <PatientPicker initial={patient} />
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <BranchField branches={branches} defaultValue={defaultBranch} />
+        <BranchField branches={branches} defaultValue={invoice?.branch ?? defaultBranch} />
         <label className="label">
           Date
-          <input name="date" type="date" defaultValue={today} className="input mt-1" required />
+          <input name="date" type="date" defaultValue={invoice?.date ?? today} className="input mt-1" required />
         </label>
       </div>
 
@@ -140,7 +168,7 @@ export function InvoiceForm({
             <div className="flex flex-wrap gap-2">
               {PAYMENT_METHODS.map((m) => (
                 <label key={m} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-navy has-[:checked]:bg-navy/5">
-                  <input type="radio" name="payment_method" value={m} defaultChecked={m === "Cash"} />
+                  <input type="radio" name="payment_method" value={m} defaultChecked={m === (invoice ? invoice.payment_method : "Cash")} />
                   {m}
                 </label>
               ))}
@@ -158,7 +186,7 @@ export function InvoiceForm({
           </div>
           <label className="label">
             Remarks
-            <input name="remarks" className="input mt-1" placeholder="e.g. RCT completed. Patient to return for crown." />
+            <input name="remarks" defaultValue={invoice?.remarks} className="input mt-1" placeholder="e.g. RCT completed. Patient to return for crown." />
           </label>
         </div>
 
@@ -198,7 +226,7 @@ export function InvoiceForm({
 
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <button disabled={pending} className="btn-gold px-6 py-3 text-base">
-        {pending ? "Saving…" : "Save & generate invoice"}
+        {pending ? "Saving…" : invoice ? "Save changes" : "Save & generate invoice"}
       </button>
     </form>
   );
