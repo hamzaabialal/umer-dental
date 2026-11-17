@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "../db";
-import { assertBranch, requireUser } from "../session";
+import { assertBranch, requireAdmin, requireUser } from "../session";
 import { createPatient, getPatient, intOr0, numOrNull, resolvePatientFromForm } from "../data";
 import { normPhone, todayPK, VISIT_TYPES } from "../format";
 
@@ -90,4 +90,26 @@ export async function addExpense(_prev: string | null, form: FormData): Promise<
   }
   revalidatePath("/expenses");
   return "ok";
+}
+
+/** Admin only: changes an existing expense's date, branch, category, description and amount. */
+export async function updateExpense(_prev: string | null, form: FormData): Promise<string | null> {
+  const user = await requireAdmin();
+  const id = Number(form.get("id"));
+  const date = String(form.get("date") || todayPK());
+  try {
+    const branch = assertBranch(user, String(form.get("branch")));
+    const amount = intOr0(form.get("amount"));
+    if (!amount) return "Enter an amount.";
+    const rows = await sql`
+      update expenses set date = ${date}, branch = ${branch}, category = ${String(form.get("category") ?? "").trim()},
+                          description = ${String(form.get("description") ?? "").trim()}, amount = ${amount}
+      where id = ${id}
+      returning id`;
+    if (!rows.length) return "Expense not found.";
+  } catch (e) {
+    return e instanceof Error ? e.message : "Could not save expense.";
+  }
+  revalidatePath("/expenses");
+  redirect(`/expenses?month=${date.slice(0, 7)}`);
 }

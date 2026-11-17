@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/Shell";
 import { sql } from "@/lib/db";
 import { pkr, prettyDate, rs, todayPK } from "@/lib/format";
@@ -5,7 +6,8 @@ import { pageContext } from "@/lib/page-helpers";
 import { ExpenseForm } from "./ExpenseForm";
 
 export default async function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
-  const { branch, writable, defaultBranch } = await pageContext();
+  const { user, branch, writable, defaultBranch } = await pageContext();
+  const isAdmin = user.role === "admin";
   const sp = await searchParams;
   const month = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : todayPK().slice(0, 7);
   const rows = await sql`
@@ -31,6 +33,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
               <th>Category</th>
               <th>Description</th>
               <th className="text-right">Amount</th>
+              {isAdmin && <th />}
             </tr>
           </thead>
           <tbody>
@@ -41,6 +44,13 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
                 <td>{r.category}</td>
                 <td className="text-slate-600">{r.description}</td>
                 <td className="text-right font-semibold">{rs(r.amount)}</td>
+                {isAdmin && (
+                  <td className="text-right">
+                    <Link href={`/expenses/${r.id}/edit`} className="text-sm text-slate-500 hover:text-navy">
+                      Edit
+                    </Link>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
