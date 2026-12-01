@@ -24,6 +24,9 @@ export default async function OpdPage({ searchParams }: PageProps<"/opd">) {
   return (
     <>
       <PageHeader title="OPD Visits" sub={`${total.toLocaleString()} visits`}>
+        <Link href="/reports?show=opd" className="btn-ghost">
+          Monthly OPD record
+        </Link>
         <Link href="/opd/new" className="btn-gold">
           + Add OPD Visit
         </Link>

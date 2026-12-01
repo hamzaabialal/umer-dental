@@ -58,6 +58,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <input type="month" name="month" defaultValue={month} className="input w-auto" />
           <button className="btn-ghost">Show</button>
         </form>
+        <Link href={`/reports?month=${month}`} className="btn-ghost">Monthly report</Link>
         <Link href="/appointments/new" className="btn-gold">+ Appointment</Link>
         <Link href="/invoices/new" className="btn-primary">+ Invoice</Link>
       </PageHeader>

@@ -29,6 +29,9 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
   return (
     <>
       <PageHeader title="Invoices" sub={`${total.toLocaleString()} invoices`}>
+        <Link href="/reports?show=invoices" className="btn-ghost">
+          Monthly invoice record
+        </Link>
         <Link href="/invoices/sample" className="btn-ghost">
           Sample layout
         </Link>
