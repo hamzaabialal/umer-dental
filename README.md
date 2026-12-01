@@ -16,6 +16,10 @@ Next.js 16 + Neon Postgres web app replacing the old single-file HTML trial.
   (`/a/<token>`) where the patient taps **Add to Google Calendar / Apple Calendar (.ics) / Outlook**, with reminders
   1 day and 2 hours before. Staff can subscribe to a personal calendar feed under **My Account**.
 - Dashboard, OPD visits, expenses, 6-month recalls with WhatsApp reminders, rate list, user management.
+- **Reports** (`/reports`): pick a month or any date range and print / save as PDF a record of all invoices, all OPD
+  visits and all expenses, plus a profit summary: total received (cash + card), expenses by category and
+  **Net income = Total received − Total expenses** (also shown per branch). Tick one section to print just that record.
+  Each list can also be downloaded as a CSV file that opens in Excel. Receptionists only see their own branch.
 
 ## Setup
 

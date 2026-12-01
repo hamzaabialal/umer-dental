@@ -16,6 +16,7 @@ const NAV = [
   { href: "/prescriptions", label: "Prescriptions" },
   { href: "/expenses", label: "Expenses" },
   { href: "/recalls", label: "Recalls" },
+  { href: "/reports", label: "Reports" },
 ];
 
 export function Shell({

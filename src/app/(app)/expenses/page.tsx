@@ -22,6 +22,9 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
           <input type="month" name="month" defaultValue={month} className="input w-auto" />
           <button className="btn-ghost">Show</button>
         </form>
+        <Link href={`/reports?month=${month}&show=expenses`} className="btn-ghost">
+          Print month
+        </Link>
       </PageHeader>
       <ExpenseForm branches={writable} defaultBranch={defaultBranch} today={todayPK()} />
       <div className="card overflow-x-auto p-0">
