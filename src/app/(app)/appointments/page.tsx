@@ -26,15 +26,17 @@ function mondayOf(ymd: string) {
 }
 
 export default async function AppointmentsPage({ searchParams }: PageProps<"/appointments">) {
-  const { branch } = await pageContext();
+  const { user, branch } = await pageContext();
+  // Receptionists also see what they booked at the other branch.
+  const ownBookings = user.branch ? user.id : undefined;
   const sp = await searchParams;
   const today = todayPK();
   const start = mondayOf(typeof sp.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : today);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const [appts, upcomingAll] = await Promise.all([
-    listAppts({ from: days[0], to: days[6], branch }),
+    listAppts({ from: days[0], to: days[6], branch, bookedBy: ownBookings }),
     // Website bookings can be up to 90 days out, far beyond the week on screen.
-    listAppts({ from: today, to: addDays(today, UPCOMING_DAYS), branch }),
+    listAppts({ from: today, to: addDays(today, UPCOMING_DAYS), branch, bookedBy: ownBookings }),
   ]);
   const upcoming = upcomingAll.filter((a) => !["Completed", "Cancelled", "No-show"].includes(a.status));
 
@@ -92,7 +94,11 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
                         <span className="badge ml-1 bg-red-600 text-white">New</span>
                       ))}
                     {a.procedure && <div className="truncate opacity-80">{a.procedure}</div>}
-                    {!branch && <div className="opacity-60">{a.branch}</div>}
+                    {!branch ? (
+                      <div className="opacity-60">{a.branch}</div>
+                    ) : (
+                      a.branch !== branch && <span className="badge mt-0.5 bg-navy text-white">{a.branch} branch</span>
+                    )}
                     <div className="truncate opacity-60">by {bookedBy(a)}</div>
                   </Link>
                 ))}
@@ -135,6 +141,7 @@ export default async function AppointmentsPage({ searchParams }: PageProps<"/app
                       {a.patient_name}
                     </Link>
                     {a.source === "website" && !a.seen_at && <span className="badge ml-1.5 bg-red-600 text-white">New</span>}
+                    {branch && a.branch !== branch && <span className="badge ml-1.5 bg-navy text-white">{a.branch} branch</span>}
                   </td>
                   <td>{a.procedure || "—"}</td>
                   {!branch && <td>{a.branch}</td>}

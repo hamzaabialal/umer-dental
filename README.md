@@ -6,6 +6,9 @@ Next.js 16 + Neon Postgres web app replacing the old single-file HTML trial.
 
 - **Secure logins**: bcrypt-hashed passwords, signed httpOnly session cookie, 15-minute lockout after 5 failed attempts.
   Roles: **admin** (everything, including Settings/users, editing patient details and rescheduling), **doctor** (all branches), **receptionist** (own branch only). Doctors and receptionists can create records, update appointment status and take payments, but cannot edit existing patient details or reschedule.
+  **Cross-branch booking:** a receptionist can book an appointment at either branch (e.g. Bahria front desk booking a PWD slot).
+  They see the appointments they booked at the other branch in their calendar (marked with the branch) and can open them and update the status;
+  the other branch's staff see them as normal.
 - **Phone-first patient lookup** on every form; new patients get the next MR number (`UDC-B-…` / `UDC-P-…`).
 - **Invoices / receipts** in the branded A4 layout: tooth/area, cash and card/online split, discount, pending amount,
   Google-review QR, doctor signature. Print / Save PDF, or send the patient a WhatsApp link (`/i/<token>`).

@@ -9,11 +9,12 @@ export type Appt = CalAppt & {
   source: string;
   seen_at: string | null;
   created_at: string;
+  created_by: number | null;
   created_by_name: string | null;
 };
 
 const SELECT = `
-  select a.id, a.share_token, a.mr, a.branch, a.date, a.time, a.duration_min, a.procedure, a.status, a.notes, a.source, a.seen_at, a.created_at,
+  select a.id, a.share_token, a.mr, a.branch, a.date, a.time, a.duration_min, a.procedure, a.status, a.notes, a.source, a.seen_at, a.created_at, a.created_by,
          u.full_name as created_by_name,
          p.name as patient_name, p.phone as patient_phone,
          b.name as branch_name, b.address as branch_address, b.phone as branch_phone
@@ -35,10 +36,12 @@ export async function getAppt(by: { id: number } | { token: string }): Promise<A
   return (rows[0] as Appt) ?? null;
 }
 
-export async function listAppts(opts: { from: string; to: string; branch: string | null }): Promise<Appt[]> {
+/** branch null = all branches. `bookedBy` also includes that user's own bookings at other branches. */
+export async function listAppts(opts: { from: string; to: string; branch: string | null; bookedBy?: number }): Promise<Appt[]> {
   return (await sql.query(
-    `${SELECT} where a.date between $1 and $2 and ($3::text is null or a.branch = $3) order by a.date, a.time`,
-    [opts.from, opts.to, opts.branch],
+    `${SELECT} where a.date between $1 and $2 and ($3::text is null or a.branch = $3 or a.created_by = $4)
+     order by a.date, a.time`,
+    [opts.from, opts.to, opts.branch, opts.bookedBy ?? null],
   )) as Appt[];
 }
 

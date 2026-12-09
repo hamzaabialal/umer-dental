@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { sql } from "../db";
-import { assertBranch, requireUser } from "../session";
+import { canAccessAppt, parseBranch, requireUser } from "../session";
 import { intOr0, resolvePatientFromForm } from "../data";
 import { APPT_STATUSES } from "../format";
 
@@ -14,7 +14,8 @@ export async function createAppointment(_prev: string | null, form: FormData): P
   const user = await requireUser();
   let id: number;
   try {
-    const branch = assertBranch(user, String(form.get("branch")));
+    // Reception at either branch can book for the other one too (e.g. Bahria front desk booking a PWD slot).
+    const branch = parseBranch(String(form.get("branch")));
     const date = String(form.get("date"));
     const time = String(form.get("time"));
     if (!isDate(date) || !isTime(time)) return "Choose a valid date and time.";
@@ -37,9 +38,11 @@ export async function createAppointment(_prev: string | null, form: FormData): P
 export async function updateAppointment(form: FormData) {
   const user = await requireUser();
   const id = Number(form.get("id"));
-  const [a] = await sql`select branch, date, time from appointments where id = ${id}`;
+  const [a] = await sql`select branch, date, time, created_by from appointments where id = ${id}`;
   if (!a) return;
-  assertBranch(user, a.branch as string);
+  if (!canAccessAppt(user, { branch: a.branch as string, created_by: a.created_by as number | null })) {
+    throw new Error("You can only work in your own branch");
+  }
 
   const status = String(form.get("status") ?? "");
   const date = String(form.get("date") ?? "");

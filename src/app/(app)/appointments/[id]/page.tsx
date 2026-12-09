@@ -6,13 +6,13 @@ import { bookedBy, getAppt } from "@/lib/appointments";
 import { sql } from "@/lib/db";
 import { googleCalendarUrl, weekdayOf } from "@/lib/calendar";
 import { APPT_STATUSES, prettyDate, prettyTime, waLink } from "@/lib/format";
-import { requireUser } from "@/lib/session";
+import { canAccessAppt, requireUser } from "@/lib/session";
 import { baseUrl } from "@/lib/url";
 
 export default async function AppointmentPage({ params, searchParams }: PageProps<"/appointments/[id]">) {
   const user = await requireUser();
   const a = await getAppt({ id: Number((await params).id) });
-  if (!a || (user.branch && user.branch !== a.branch)) notFound();
+  if (!a || !canAccessAppt(user, a)) notFound();
   // Opening a website booking takes it off everyone's "new" list.
   if (a.source === "website" && !a.seen_at) await sql`update appointments set seen_at = now() where id = ${a.id}`;
   const created = (await searchParams).created === "1";
@@ -41,6 +41,9 @@ export default async function AppointmentPage({ params, searchParams }: PageProp
         <h1 className="text-2xl font-bold text-navy">
           Appointment
           {a.source === "website" && <span className="badge ml-2 bg-gold/20 align-middle text-navy">Booked from website</span>}
+          {user.branch && user.branch !== a.branch && (
+            <span className="badge ml-2 bg-navy align-middle text-white">{a.branch} branch</span>
+          )}
         </h1>
         <p className="mt-0.5 text-sm text-slate-500">
           Booked by <b className="text-slate-700">{bookedBy(a)}</b> on{" "}
