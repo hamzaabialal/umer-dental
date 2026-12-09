@@ -83,6 +83,17 @@ export async function setActiveBranch(v: string) {
   (await cookies()).set(BRANCH_COOKIE, v, { path: "/", sameSite: "lax", maxAge: 365 * 86400 });
 }
 
+/** Throws unless this is a real branch. Any user may book an appointment at either branch. */
+export function parseBranch(branch: string): Branch {
+  if (branch !== "Bahria" && branch !== "PWD") throw new Error("Invalid branch");
+  return branch;
+}
+
+/** Staff may open an appointment at their own branch, or one they booked themselves at the other branch. */
+export function canAccessAppt(user: User, a: { branch: string; created_by: number | null }): boolean {
+  return !user.branch || user.branch === a.branch || a.created_by === user.id;
+}
+
 /** Throws unless the user may write records for this branch. */
 export function assertBranch(user: User, branch: string): Branch {
   if (branch !== "Bahria" && branch !== "PWD") throw new Error("Invalid branch");
